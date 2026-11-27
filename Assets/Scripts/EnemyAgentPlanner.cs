@@ -21,38 +21,61 @@ public class EnemyAgentPlanner : MonoBehaviour {
 
     public void MakePlan()
     {
-        WorldState WorkingWS = CurrentWorldState;
+        // Clear previous planning data before generating a new plan
+        TasksToProcess.Clear();
+        FinalPlan.Clear();
+
+        // Create a working copy of the current world state
+        WorldState WorkingWS = new WorldState(
+            CurrentWorldState.numTeleports,
+            CurrentWorldState.enemyNear,
+            CurrentWorldState.playerNear,
+            CurrentWorldState.isHidden
+        );
+
+        WorkingWS.playerInChaseRange = CurrentWorldState.playerInChaseRange;
+
+        // Start planning from the root task
         TasksToProcess.Push(htn.taskRoot);
-        while(TasksToProcess.Count != 0)
+
+        while (TasksToProcess.Count != 0)
         {
             Task CurrentTask = TasksToProcess.Pop();
-            if(CurrentTask.type == TYPE.Compound)
+
+            if (CurrentTask.type == TYPE.Compound)
             {
                 Method SatisfiedMethod = CurrentTask.FindSatisfiedMethod(WorkingWS);
+
                 if (SatisfiedMethod != null)
                 {
                     Stack<Task> reverseStack = new Stack<Task>();
+
                     foreach (Task subTask in SatisfiedMethod.subTasks)
                     {
-                        reverseStack.Push(subTask);   // InsertTop(subTask) ??
+                        reverseStack.Push(subTask);
                     }
-                    while(reverseStack.Count != 0)    // Achieve InsertTop(subTask) by using two stacks
+
+                    while (reverseStack.Count != 0)
                     {
                         TasksToProcess.Push(reverseStack.Pop());
                     }
                 }
             }
-            else // Primitive Task
+            else
             {
-                if (PrimitiveConditionMet(CurrentTask, CurrentWorldState)){
+                if (PrimitiveConditionMet(CurrentTask, WorkingWS))
+                {
                     if (CurrentTask.effects != null)
                     {
                         WorkingWS.ApplyEffects(CurrentTask.effects);
                     }
-                    FinalPlan.Push(CurrentTask);    // PushBack(CurrentTask) ??
+
+                    FinalPlan.Push(CurrentTask);
                 }
             }
         }
+
+        // Execute the newly generated plan
         ExecutePlan();
     }
 
@@ -61,6 +84,8 @@ public class EnemyAgentPlanner : MonoBehaviour {
     {
         switch (CurrentTask.task)
         {
+            case TASKS.ChasePlayer:
+                return ws.playerInChaseRange;
             case TASKS.Teleport:
                 if ((ws.numTeleports > 0) && (ws.playerNear || ws.enemyNear))
                 {
@@ -108,17 +133,24 @@ public class EnemyAgentPlanner : MonoBehaviour {
     // Executes Operator based on Primitive Task
     void EvaluateTask(Task n)
     {
-        switch(n.task)
+        switch (n.task)
         {
+            case TASKS.ChasePlayer:
+                ctrlr.ChasePlayer();
+                break;
+
             case TASKS.Teleport:
                 ctrlr.ActivateTeleportTrap();
                 break;
+
             case TASKS.Idle:
                 ctrlr.Idle();
                 break;
+
             case TASKS.Hide:
                 ctrlr.GoToBestHidingSpot();
                 break;
+
             case TASKS.GetItem:
                 ctrlr.GoToClosestItem();
                 break;
@@ -132,19 +164,24 @@ public class EnemyAgentPlanner : MonoBehaviour {
         {
             switch (m.methodNum)
             {
-                case 0: 
+                // Method 0: Chase player
+                case 0:
+                    return ws.playerInChaseRange;
+
+                // Method 1: Use teleport trap
+                case 1:
                     if ((ws.numTeleports > 0) && (ws.playerNear || ws.enemyNear))
                     {
                         return true;
                     }
                     return false;
-                case 1:
-                    if (ws.enemyNear)
-                    {
-                        return true;
-                    }
-                    return false;
+
+                // Method 2: Avoid nearby enemies
                 case 2:
+                    return ws.enemyNear;
+
+                // Method 3: Collect items (fallback)
+                case 3:
                     return true;
             }
         }
@@ -175,6 +212,7 @@ public class WorldState
     public int numTeleports;
     public bool enemyNear;
     public bool playerNear;
+    public bool playerInChaseRange;
     public bool isHidden = true;
 
     public WorldState(int rt, bool e, bool p, bool h)
@@ -190,6 +228,7 @@ public class WorldState
         this.enemyNear = effects.enemyNear;
         this.playerNear = effects.playerNear;
         this.isHidden = effects.isHidden;
+        this.playerInChaseRange = effects.playerInChaseRange;
     }
     public void setNumTeleports(int n)
     {
@@ -202,6 +241,10 @@ public class WorldState
     public void setPlayerNear(bool b)
     {
         playerNear = b;
+    }
+    public void setPlayerInChaseRange(bool b)
+    {
+        playerInChaseRange = b;
     }
     public void setIsHidden(bool b)
     {

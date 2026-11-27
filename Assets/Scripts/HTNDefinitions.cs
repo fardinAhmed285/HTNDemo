@@ -49,7 +49,8 @@ public enum TASKS
     Avoid,
     Hide,
     GetItem,
-    Idle
+    Idle,
+    ChasePlayer
 }
 
 // Type of Tasks available

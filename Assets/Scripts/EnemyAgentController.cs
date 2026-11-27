@@ -10,6 +10,7 @@ public class EnemyAgentController : MonoBehaviour {
     public bool isAlive = true;
     public int numTeleportTraps = 2;
     public float teleDistance = 150;
+    public float chaseDistance = 10f;
     public bool isHiding = true;
 
     public GameObject[] itemsRemaining;
@@ -52,14 +53,26 @@ public class EnemyAgentController : MonoBehaviour {
             playerDist = diff2.sqrMagnitude;
         }
 
-        // Get Enemy and Player distances 
-        if (playerDist < teleDistance && playerDist != -1)
+        // Check whether the player is within teleport distance
+        if (playerDist >= 0 && playerDist < teleDistance)
         {
             planner.CurrentWorldState.setPlayerNear(true);
         }
-        else if (playerDist >= teleDistance || playerDist == -1)
+        else
         {
             planner.CurrentWorldState.setPlayerNear(false);
+        }
+
+        // Check whether the player is within chase distance
+        float chaseDistanceSquared = chaseDistance * chaseDistance;
+
+        if (playerDist >= 0 && playerDist <= chaseDistanceSquared)
+        {
+            planner.CurrentWorldState.setPlayerInChaseRange(true);
+        }
+        else
+        {
+            planner.CurrentWorldState.setPlayerInChaseRange(false);
         }
         if (enemyDist < teleDistance)
         {
@@ -242,5 +255,15 @@ public class EnemyAgentController : MonoBehaviour {
     public void Idle()
     {
         agent.destination = transform.position;
+    }
+
+    public void ChasePlayer()
+    {
+        GameObject player = FindAgent();
+
+        if (player != null && agent != null)
+        {
+            agent.destination = player.transform.position;
+        }
     }
 }

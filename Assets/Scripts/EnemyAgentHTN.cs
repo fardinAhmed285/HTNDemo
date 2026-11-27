@@ -6,6 +6,7 @@
     public Task taskHide;
     public Task taskAvoid;
     public Task taskGetItem;
+    public Task taskChasePlayer;
 
     public EnemyAgentHTN()
     {
@@ -16,19 +17,32 @@
         taskIdle = new Task(TASKS.Idle, TYPE.Primitive);
         taskHide = new Task(TASKS.Hide, TYPE.Primitive);
         taskGetItem = new Task(TASKS.GetItem, TYPE.Primitive);
+        taskChasePlayer = new Task(TASKS.ChasePlayer, TYPE.Primitive);
 
         // Construct the methods in the RootTask (BeEnemyAgent)
-        Method rootm0 = new Method(TASKS.RootTask, 0);
-        rootm0.subTasks.Add(taskUseTeleport);
-        Method rootm1 = new Method(TASKS.RootTask, 1);
-        rootm1.subTasks.Add(taskAvoid);
-        Method rootm2 = new Method(TASKS.RootTask, 2);
-        rootm2.subTasks.Add(taskGetItem);
+        // Construct the methods in the RootTask (BeEnemyAgent)
 
-        // Add the methods to the methods in the Compound Task "BeEnemyAgent"
+        // Method 0: Chase the player
+        Method rootm0 = new Method(TASKS.RootTask, 0);
+        rootm0.subTasks.Add(taskChasePlayer);
+
+        // Method 1: Use teleport trap
+        Method rootm1 = new Method(TASKS.RootTask, 1);
+        rootm1.subTasks.Add(taskUseTeleport);
+
+        // Method 2: Avoid nearby enemies
+        Method rootm2 = new Method(TASKS.RootTask, 2);
+        rootm2.subTasks.Add(taskAvoid);
+
+        // Method 3: Collect items
+        Method rootm3 = new Method(TASKS.RootTask, 3);
+        rootm3.subTasks.Add(taskGetItem);
+
+        // Add methods to RootTask in priority order
         taskRoot.methods.Add(rootm0);
         taskRoot.methods.Add(rootm1);
         taskRoot.methods.Add(rootm2);
+        taskRoot.methods.Add(rootm3);
 
         // Construct the methods in the Compound Task "Avoid"
         Method avoidm0 = new Method(TASKS.Avoid, 0);

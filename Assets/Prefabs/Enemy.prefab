@@ -218,6 +218,7 @@ MonoBehaviour:
   - {fileID: 0}
   forwardSpeed: 5
   respawning: 1
+  isMovingRight: 1
   vision: {fileID: 1308302497884460}
 --- !u!114 &114917085993220176
 MonoBehaviour:
